@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GidroAtlas — водные ресурсы и ГТС Казахстана</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"></span><b>GidroAtlas</b><span class="sub">водные ресурсы и ГТС Казахстана</span></div>
+  <nav class="views" role="tablist">
+    <button class="view-btn active" data-view="map" role="tab">Карта</button>
+    <button class="view-btn expert-only" data-view="table" role="tab">Приоритизация</button>
+  </nav>
+  <div class="search">
+    <input id="search" type="search" placeholder="Поиск по названию или тегам…" autocomplete="off" aria-label="Поиск объекта">
+    <ul id="search-results" class="dropdown" hidden></ul>
+  </div>
+  <span class="demo-badge" title="Названия, координаты и области — OpenStreetMap и HydroLAKES. Техсостояние, даты паспортов и фауна — демо-значения.">Демо-данные</span>
+  <div class="user"><span id="user-label">Гость</span><button id="auth-btn" class="btn">Войти</button></div>
+</header>
+
+<main class="layout">
+  <aside class="filters" aria-label="Фильтры">
+    <h2>Фильтры</h2>
+    <label>Область<select id="f-region"><option value="">Все области</option></select></label>
+    <fieldset><legend>Тип водного ресурса</legend>
+      <label class="chk"><input type="checkbox" name="resource_type" value="lake"> Озеро</label>
+      <label class="chk"><input type="checkbox" name="resource_type" value="canal"> Канал</label>
+      <label class="chk"><input type="checkbox" name="resource_type" value="reservoir"> Водохранилище</label>
+    </fieldset>
+    <label>Тип воды<select id="f-water"><option value="">Любая</option><option value="fresh">Пресная</option><option value="saline">Непресная</option></select></label>
+    <label>Наличие фауны<select id="f-fauna"><option value="">Не важно</option><option value="true">Да</option><option value="false">Нет</option></select></label>
+    <fieldset><legend>Дата паспорта</legend>
+      <div class="row"><input id="f-from" type="date" aria-label="с"><input id="f-to" type="date" aria-label="по"></div>
+    </fieldset>
+    <fieldset><legend>Категория состояния</legend>
+      <div class="cats">
+        <label class="cat c1"><input type="checkbox" name="condition" value="1">1</label>
+        <label class="cat c2"><input type="checkbox" name="condition" value="2">2</label>
+        <label class="cat c3"><input type="checkbox" name="condition" value="3">3</label>
+        <label class="cat c4"><input type="checkbox" name="condition" value="4">4</label>
+        <label class="cat c5"><input type="checkbox" name="condition" value="5">5</label>
+      </div>
+    </fieldset>
+    <fieldset class="expert-only"><legend>Приоритет обследования</legend>
+      <label class="chk"><input type="checkbox" name="priority_level" value="high"> Высокий</label>
+      <label class="chk"><input type="checkbox" name="priority_level" value="medium"> Средний</label>
+      <label class="chk"><input type="checkbox" name="priority_level" value="low"> Низкий</label>
+    </fieldset>
+    <button id="f-reset" class="btn ghost">Сбросить фильтры</button>
+    <p id="f-count" class="muted"></p>
+  </aside>
+
+  <section id="view-map" class="view">
+    <div id="map"></div>
+    <div class="legend">
+      <b>Слои</b>
+      <label class="chk"><input type="checkbox" id="l-water" checked> Водные объекты</label>
+      <label class="chk"><input type="checkbox" id="l-hts" checked> Гидротехнические сооружения</label>
+      <label class="chk"><input type="checkbox" id="l-outline" checked> Контуры водоёмов</label>
+      <b>Техническое состояние</b>
+      <div class="scale"><i class="c1"></i>1<i class="c2"></i>2<i class="c3"></i>3<i class="c4"></i>4<i class="c5"></i>5</div>
+      <div class="muted small"><span class="dot water"></span> водный объект &nbsp; <span class="dot hts"></span> ГТС</div>
+    </div>
+  </section>
+
+  <section id="view-table" class="view" hidden>
+    <div class="kpis">
+      <div class="kpi"><span>Объектов</span><b id="k-total">–</b></div>
+      <div class="kpi high"><span>Высокий приоритет</span><b id="k-high">–</b></div>
+      <div class="kpi medium"><span>Средний</span><b id="k-medium">–</b></div>
+      <div class="kpi low"><span>Низкий</span><b id="k-low">–</b></div>
+      <div class="kpi wide"><span>Высокий приоритет по областям</span><div id="k-regions" class="bars"></div></div>
+    </div>
+    <p class="muted small" id="formula"></p>
+    <div class="table-wrap">
+      <table id="ptable">
+        <thead><tr>
+          <th data-sort="name">Название</th><th data-sort="region">Область</th>
+          <th data-sort="resource_type">Тип ресурса</th><th data-sort="water_type">Тип воды</th>
+          <th data-sort="fauna">Фауна</th><th data-sort="passport_date">Дата паспорта</th>
+          <th data-sort="technical_condition">Состояние</th><th data-sort="priority">Приоритет</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="pager"><button id="p-prev" class="btn ghost">‹ Назад</button><span id="p-info"></span><button id="p-next" class="btn ghost">Вперёд ›</button></div>
+  </section>
+
+  <aside id="card" class="card" hidden aria-live="polite"></aside>
+</main>
+
+<dialog id="login-dlg">
+  <form id="login-form" method="dialog">
+    <h3>Вход эксперта</h3>
+    <label>Логин<input name="login" required autocomplete="username"></label>
+    <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+    <p id="login-err" class="err" hidden></p>
+    <div class="actions"><button type="button" class="btn ghost" id="login-cancel">Отмена</button><button class="btn" type="submit">Войти</button></div>
+  </form>
+</dialog>
+
+<dialog id="passport-dlg" class="passport"><div id="passport-body"></div></dialog>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="static-api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
