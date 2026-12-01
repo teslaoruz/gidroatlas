@@ -28,7 +28,7 @@ create table if not exists users(
 create table if not exists sessions(
   token_hash text primary key, user_id integer not null references users(id), expires_at integer not null);
 create table if not exists objects(
-  id integer primary key, name text not null, region text not null,
+  id integer primary key, name text not null, name_kk text, name_en text, region text not null,
   object_kind text not null check(object_kind in ('water_body','structure')),
   resource_type text not null check(resource_type in ('lake','canal','reservoir')),
   structure_type text,

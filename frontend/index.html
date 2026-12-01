@@ -8,36 +8,56 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+</svg>
+
 <header class="top">
-  <div class="brand"><span class="logo" aria-hidden="true"></span><b>GidroAtlas</b><span class="sub">водные ресурсы и ГТС Казахстана</span></div>
-  <button id="filters-btn" class="btn ghost filters-btn" aria-controls="filters" aria-expanded="false">Фильтры</button>
-  <nav class="views" role="tablist">
-    <button class="view-btn active" data-view="map" role="tab">Карта</button>
-    <button class="view-btn expert-only" data-view="table" role="tab">Приоритизация</button>
+  <div class="brand"><span class="logo" aria-hidden="true"></span><b>GidroAtlas</b><span class="sub" data-i18n="subtitle"></span></div>
+  <nav class="views" role="tablist" data-i18n-attr="aria-label:views">
+    <button class="view-btn active" data-view="map" role="tab" aria-selected="true" data-i18n="map"></button>
+    <button class="view-btn expert-only" data-view="table" role="tab" aria-selected="false" data-i18n="priority" hidden></button>
   </nav>
   <div class="search">
-    <input id="search" type="search" placeholder="Поиск по названию или тегам…" autocomplete="off" aria-label="Поиск объекта">
-    <ul id="search-results" class="dropdown" hidden></ul>
+    <input id="search" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results"
+           aria-autocomplete="list" data-i18n-attr="placeholder:search_ph;aria-label:search_label">
+    <ul id="search-results" class="dropdown" role="listbox" hidden></ul>
   </div>
-  <span class="demo-badge" title="Названия, координаты и области — OpenStreetMap и HydroLAKES. Техсостояние, даты паспортов и фауна — демо-значения.">Демо-данные</span>
-  <div class="user"><span id="user-label">Гость</span><button id="auth-btn" class="btn">Войти</button></div>
+  <span class="demo-badge" tabindex="0" data-i18n="demo" data-i18n-attr="title:demo_tip"></span>
+  <div class="user">
+    <select id="lang" class="lang" data-i18n-attr="aria-label:lang">
+      <option value="ru" lang="ru">Рус</option><option value="kk" lang="kk">Қаз</option><option value="en" lang="en">Eng</option>
+    </select>
+    <span id="user-label"></span><button id="auth-btn" class="btn"></button>
+  </div>
+  <span class="break" aria-hidden="true"></span>
+  <button id="filters-btn" class="btn ghost filters-btn" aria-controls="filters" aria-expanded="false">
+    <svg class="icon"><use href="#i-filter"/></svg><span data-i18n="filters"></span></button>
 </header>
 
 <main class="layout">
-  <aside class="filters" id="filters" aria-label="Фильтры">
-    <h2>Фильтры</h2>
-    <label>Область<select id="f-region"><option value="">Все области</option></select></label>
-    <fieldset><legend>Тип водного ресурса</legend>
-      <label class="chk"><input type="checkbox" name="resource_type" value="lake"> Озеро</label>
-      <label class="chk"><input type="checkbox" name="resource_type" value="canal"> Канал</label>
-      <label class="chk"><input type="checkbox" name="resource_type" value="reservoir"> Водохранилище</label>
+  <aside class="filters" id="filters" data-i18n-attr="aria-label:filters">
+    <h2 data-i18n="filters"></h2>
+    <label><span data-i18n="region"></span><select id="f-region"></select></label>
+    <fieldset><legend data-i18n="resource_type"></legend>
+      <label class="chk"><input type="checkbox" name="resource_type" value="lake"> <span data-i18n="resource_type.lake"></span></label>
+      <label class="chk"><input type="checkbox" name="resource_type" value="canal"> <span data-i18n="resource_type.canal"></span></label>
+      <label class="chk"><input type="checkbox" name="resource_type" value="reservoir"> <span data-i18n="resource_type.reservoir"></span></label>
     </fieldset>
-    <label>Тип воды<select id="f-water"><option value="">Любая</option><option value="fresh">Пресная</option><option value="saline">Непресная</option></select></label>
-    <label>Наличие фауны<select id="f-fauna"><option value="">Не важно</option><option value="true">Да</option><option value="false">Нет</option></select></label>
-    <fieldset><legend>Дата паспорта</legend>
-      <div class="row"><input id="f-from" type="date" aria-label="с"><input id="f-to" type="date" aria-label="по"></div>
+    <label><span data-i18n="water_type"></span><select id="f-water">
+      <option value="" data-i18n="any"></option><option value="fresh" data-i18n="water_type.fresh"></option>
+      <option value="saline" data-i18n="water_type.saline"></option></select></label>
+    <label><span data-i18n="fauna"></span><select id="f-fauna">
+      <option value="" data-i18n="not_important"></option><option value="true" data-i18n="yes"></option>
+      <option value="false" data-i18n="no"></option></select></label>
+    <fieldset><legend data-i18n="passport_date"></legend>
+      <div class="row"><input id="f-from" type="date" data-i18n-attr="aria-label:date_from"><input id="f-to" type="date" data-i18n-attr="aria-label:date_to"></div>
     </fieldset>
-    <fieldset><legend>Категория состояния</legend>
+    <fieldset><legend data-i18n="condition_cat"></legend>
       <div class="cats">
         <label class="cat c1"><input type="checkbox" name="condition" value="1">1</label>
         <label class="cat c2"><input type="checkbox" name="condition" value="2">2</label>
@@ -46,49 +66,60 @@
         <label class="cat c5"><input type="checkbox" name="condition" value="5">5</label>
       </div>
     </fieldset>
-    <fieldset class="expert-only"><legend>Приоритет обследования</legend>
-      <label class="chk"><input type="checkbox" name="priority_level" value="high"> Высокий</label>
-      <label class="chk"><input type="checkbox" name="priority_level" value="medium"> Средний</label>
-      <label class="chk"><input type="checkbox" name="priority_level" value="low"> Низкий</label>
+    <fieldset class="expert-only" hidden><legend data-i18n="priority_level"></legend>
+      <label class="chk"><input type="checkbox" name="priority_level" value="high"> <span data-i18n="level.high"></span></label>
+      <label class="chk"><input type="checkbox" name="priority_level" value="medium"> <span data-i18n="level.medium"></span></label>
+      <label class="chk"><input type="checkbox" name="priority_level" value="low"> <span data-i18n="level.low"></span></label>
     </fieldset>
-    <button id="f-reset" class="btn ghost">Сбросить фильтры</button>
-    <p id="f-count" class="muted"></p>
+    <button id="f-reset" class="btn ghost" data-i18n="reset"></button>
+    <p id="f-count" class="muted count" aria-live="polite"></p>
   </aside>
 
   <section id="view-map" class="view">
     <div id="map"></div>
-    <div class="legend">
-      <b>Слои</b>
-      <label class="chk"><input type="checkbox" id="l-water" checked> Водные объекты</label>
-      <label class="chk"><input type="checkbox" id="l-hts" checked> Гидротехнические сооружения</label>
-      <label class="chk"><input type="checkbox" id="l-outline" checked> Контуры водоёмов</label>
-      <b>Техническое состояние</b>
-      <div class="scale"><i class="c1"></i>1<i class="c2"></i>2<i class="c3"></i>3<i class="c4"></i>4<i class="c5"></i>5</div>
-      <div class="muted small"><span class="dot water"></span> водный объект &nbsp; <span class="dot hts"></span> ГТС</div>
-    </div>
+    <details class="legend" id="legend" open>
+      <summary data-i18n="legend_title"></summary>
+      <div class="legend-body">
+        <label class="chk"><input type="checkbox" id="l-water" checked> <span data-i18n="layer_water"></span></label>
+        <label class="chk"><input type="checkbox" id="l-hts" checked> <span data-i18n="layer_hts"></span></label>
+        <label class="chk"><input type="checkbox" id="l-outline" checked> <span data-i18n="layer_outline"></span></label>
+        <b data-i18n="tech_condition"></b>
+        <div class="scale"><i class="c1"></i>1<i class="c2"></i>2<i class="c3"></i>3<i class="c4"></i>4<i class="c5"></i>5</div>
+        <div class="muted small kinds"><span><span class="dot water"></span> <span data-i18n="legend_water"></span></span>
+          <span><span class="dot hts"></span> <span data-i18n="legend_hts"></span></span></div>
+      </div>
+    </details>
   </section>
 
   <section id="view-table" class="view" hidden>
     <div class="kpis">
-      <div class="kpi"><span>Объектов</span><b id="k-total">–</b></div>
-      <div class="kpi high"><span>Высокий приоритет</span><b id="k-high">–</b></div>
-      <div class="kpi medium"><span>Средний</span><b id="k-medium">–</b></div>
-      <div class="kpi low"><span>Низкий</span><b id="k-low">–</b></div>
-      <div class="kpi wide"><span>Высокий приоритет по областям</span><div id="k-regions" class="bars"></div></div>
+      <div class="kpi"><span data-i18n="kpi_total"></span><b id="k-total">–</b></div>
+      <div class="kpi high"><span data-i18n="kpi_high"></span><b id="k-high">–</b></div>
+      <div class="kpi medium"><span data-i18n="kpi_medium"></span><b id="k-medium">–</b></div>
+      <div class="kpi low"><span data-i18n="kpi_low"></span><b id="k-low">–</b></div>
+      <div class="kpi wide"><span data-i18n="kpi_regions"></span><div id="k-regions" class="bars"></div></div>
     </div>
     <p class="muted small" id="formula"></p>
     <div class="table-wrap">
       <table id="ptable">
         <thead><tr>
-          <th data-sort="name">Название</th><th data-sort="region">Область</th>
-          <th data-sort="resource_type">Тип ресурса</th><th data-sort="water_type">Тип воды</th>
-          <th data-sort="fauna">Фауна</th><th data-sort="passport_date">Дата паспорта</th>
-          <th data-sort="technical_condition">Состояние</th><th data-sort="priority">Приоритет</th>
+          <th data-sort="name"><button data-i18n="col_name"></button></th>
+          <th data-sort="region"><button data-i18n="col_region"></button></th>
+          <th data-sort="resource_type"><button data-i18n="col_resource"></button></th>
+          <th data-sort="water_type"><button data-i18n="col_water"></button></th>
+          <th data-sort="fauna"><button data-i18n="col_fauna"></button></th>
+          <th data-sort="passport_date"><button data-i18n="col_date"></button></th>
+          <th data-sort="technical_condition"><button data-i18n="col_condition"></button></th>
+          <th data-sort="priority"><button data-i18n="col_priority"></button></th>
         </tr></thead>
         <tbody></tbody>
       </table>
     </div>
-    <div class="pager"><button id="p-prev" class="btn ghost">‹ Назад</button><span id="p-info"></span><button id="p-next" class="btn ghost">Вперёд ›</button></div>
+    <div class="pager">
+      <button id="p-prev" class="btn ghost"><svg class="icon"><use href="#i-prev"/></svg><span data-i18n="prev"></span></button>
+      <span id="p-info"></span>
+      <button id="p-next" class="btn ghost"><span data-i18n="next"></span><svg class="icon"><use href="#i-next"/></svg></button>
+    </div>
   </section>
 
   <aside id="card" class="card" hidden aria-live="polite"></aside>
@@ -96,17 +127,19 @@
 
 <dialog id="login-dlg">
   <form id="login-form" method="dialog">
-    <h3>Вход эксперта</h3>
-    <label>Логин<input name="login" required autocomplete="username"></label>
-    <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
-    <p id="login-err" class="err" hidden></p>
-    <div class="actions"><button type="button" class="btn ghost" id="login-cancel">Отмена</button><button class="btn" type="submit">Войти</button></div>
+    <h3 data-i18n="login_title"></h3>
+    <label><span data-i18n="login_field"></span><input name="login" required autocomplete="username"></label>
+    <label><span data-i18n="password"></span><input name="password" type="password" required autocomplete="current-password"></label>
+    <p id="login-err" class="err" role="alert" hidden></p>
+    <div class="actions"><button type="button" class="btn ghost" id="login-cancel" data-i18n="cancel"></button>
+      <button class="btn" type="submit" data-i18n="login"></button></div>
   </form>
 </dialog>
 
 <dialog id="passport-dlg" class="passport"><div id="passport-body"></div></dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

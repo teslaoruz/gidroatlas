@@ -5,3 +5,4 @@ data/gidroatlas.db
 data/nominatim/
 data/osm/
 *.docx
+.impeccable/

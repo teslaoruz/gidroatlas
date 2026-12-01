@@ -3,7 +3,7 @@
 An interactive map of Kazakhstan's water bodies and hydraulic structures (ГТС). It has object cards, filters, sorting, search, an inspection-priority dashboard and two roles: guest and expert.
 It is built to the brief `ТЗ_ГидраАтлас.docx` (astanahub tech task).
 
-**Live demo:** https://teslaoruz.github.io/gidroatlas/ (expert login `expert` / `expert2026`).
+**Live demo:** https://teslaoruz.github.io/gidroatlas/ (expert login `expert` / `expert2026`). Interface in Russian, Kazakh and English.
 
 ![Map of Kazakhstan's water bodies coloured by technical condition](docs/screenshots/map.png)
 
@@ -72,11 +72,13 @@ To load the customer's real data, fill the `objects` table (the schema is in `ap
 backend/app.py        API, auth, filters, static hosting
 backend/priority.py   priority formula and thresholds
 backend/test_app.py   API tests (pytest)
-frontend/             index.html, app.js, style.css (MapLibre GL, no build step)
+frontend/             index.html, app.js, i18n.js, style.css (MapLibre GL, no build step)
 scripts/fetch_osm.py  OSM via Overpass (cached per region in data/osm/)
 scripts/fetch_nominatim.py  OSM via Nominatim search (cached in data/nominatim/)
 scripts/build_seed.py DB + water_bodies.geojson
 scripts/build_static.py  static GitHub Pages build into docs/
 ```
 
-Tests: `.venv/bin/python -m pytest backend scripts -q`
+Tests: `.venv/bin/python -m pytest backend scripts -q`. Static build against the server: start the API on port 8765, then `node scripts/check_static.mjs`.
+
+Translations live in `frontend/i18n.js` (interface) and in the `name_kk` / `name_en` columns (object names from OSM `name:kk` / `name:en`; Russian is the fallback).

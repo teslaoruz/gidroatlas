@@ -32,7 +32,7 @@ def main():
         "expert_sha256": hashlib.sha256(os.environ.get("GIDROATLAS_EXPERT_PASSWORD", "expert2026").encode()).hexdigest(),
     }
     (OUT / "data").mkdir(parents=True, exist_ok=True)
-    for name in ("app.js", "style.css", "static-api.js"):
+    for name in ("app.js", "i18n.js", "style.css", "static-api.js"):
         shutil.copy(FRONT / name, OUT / name)
     html = (FRONT / "index.html").read_text()
     tag = '<script src="app.js"></script>'

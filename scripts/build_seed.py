@@ -52,8 +52,9 @@ def keep(name: str, kind: str) -> bool:
     return True
 
 
-# shortcut: hand-set Russian names for notable objects OSM names only in English; extend when the data grows
-RU_NAMES = {"way/397624493": "Шардаринская плотина", "way/792118582": "Плотина Бугуньского водохранилища"}
+# shortcut: hand-set (Russian, Kazakh) names for notable objects OSM names only in English; extend when the data grows
+NAMES = {"way/397624493": ("Шардаринская плотина", "Шардара бөгені"),
+         "way/792118582": ("Плотина Бугуньского водохранилища", "Бөген су қоймасының бөгеті")}
 LOOKALIKE = str.maketrans("aceopxyABCEHKMOPTX", "асеорхуАВСЕНКМОРТХ")  # Latin letters typed inside Cyrillic words
 CYR, LAT = re.compile("[а-яёА-ЯЁ]"), re.compile("[a-zA-Z]")
 GENERIC_WORDS = {"lake", "озеро", "dam", "плотина", "reservoir", "водохранилище", "канал", "canal"}
@@ -86,7 +87,8 @@ def objects_from_osm(elements: list) -> list[dict]:
             region = t.get("name:ru") or t.get("name")
             continue
         kind = kind_of(t)
-        name = clean_name(RU_NAMES.get(f"{e['type']}/{e['id']}") or t.get("name:ru") or t.get("name") or "") or ""
+        ru_kk = NAMES.get(f"{e['type']}/{e['id']}", (None, None))
+        name = clean_name(ru_kk[0] or t.get("name:ru") or t.get("name") or "") or ""
         if not kind or not name or not keep(name, kind):
             continue
         reg = t.get("_region", region)  # Nominatim rows carry their region; Overpass rows follow an area row
@@ -102,8 +104,10 @@ def objects_from_osm(elements: list) -> list[dict]:
         tags = [app.LABELS["object_kind"]["structure" if structure else "water_body"],
                 app.LABELS["resource_type"][resource_type], *([app.LABELS["structure_type"][kind]] if structure else []),
                 *(t[k] for k in ("name", "name:kk", "name:en") if t.get(k) and t[k] != name)]
+        latin = t.get("name") if t.get("name") and not CYR.search(t["name"]) else None  # e.g. "Chardara Dam"
         out.append({
-            "name": name, "region": reg, "object_kind": "structure" if structure else "water_body",
+            "name": name, "name_kk": clean_name(ru_kk[1] or t.get("name:kk") or ""), "name_en": clean_name(t.get("name:en") or latin or ""),
+            "region": reg, "object_kind": "structure" if structure else "water_body",
             "resource_type": resource_type, "structure_type": kind if structure else None,
             "water_type": "saline" if saline else "fresh",
             "latitude": round(lat, 5), "longitude": round(lon, 5), "pdf_url": None,
@@ -126,9 +130,10 @@ def water_bodies_geojson() -> dict:
             p, m = feat["properties"], meta.get(f.name, {})
             feats.append({"type": "Feature", "geometry": {
                 "type": feat["geometry"]["type"], "coordinates": round_coords(feat["geometry"]["coordinates"])},
-                "properties": {"name": m.get("name_ru") or p.get("Lake_name"), "area_km2": p.get("Lake_area"),
+                "properties": {"name": clean_name(m.get("name_ru") or p.get("Lake_name") or ""),
+                               "name_kk": m.get("name_kk"), "name_en": m.get("name") or p.get("Lake_name"), "area_km2": p.get("Lake_area"),
                                "volume_mcm": p.get("Vol_total"), "depth_avg_m": p.get("Depth_avg"),
-                               "source": "HydroLAKES v1.0 (через GeoAI)"}})
+                               "source": "HydroLAKES v1.0"}})
     return {"type": "FeatureCollection", "features": feats}
 
 
@@ -140,7 +145,7 @@ def main():
     db = app.DB
     db.unlink(missing_ok=True)
     con = app.connect(db)
-    cols = ["name", "region", "object_kind", "resource_type", "structure_type", "water_type", "fauna",
+    cols = ["name", "name_kk", "name_en", "region", "object_kind", "resource_type", "structure_type", "water_type", "fauna",
             "passport_date", "technical_condition", "latitude", "longitude", "pdf_url", "tags", "source"]
     con.executemany(f"insert into objects({','.join(cols)}) values ({','.join('?' * len(cols))})",
                     [[o[c] for c in cols] for o in objects])
