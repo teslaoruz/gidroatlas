@@ -106,8 +106,11 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; }
   #passport-dlg { position: static; box-shadow: none; width: 100%; }
   #passport-dlg .actions { display: none; }
 }
+.filters-btn { display: none; }
 @media (max-width: 900px) {
-  .filters { display: none; } .brand .sub, .demo-badge { display: none; }
+  .filters { display: none; } .filters-btn { display: inline-block; }
+  .filters.open { display: block; position: absolute; z-index: 15; top: 0; bottom: 0; left: 0; box-shadow: 4px 0 18px rgba(0,0,0,.15); }
+  .layout { position: relative; } .top { flex-wrap: wrap; gap: 8px; } .search { order: 5; flex-basis: 100%; max-width: none; } .brand .sub, .demo-badge { display: none; }
   .card { position: absolute; right: 0; top: 0; bottom: 0; z-index: 10; width: 100%; max-width: 360px; }
   .kpis { grid-template-columns: 1fr 1fr; } .kpi.wide { grid-column: 1 / -1; }
 }

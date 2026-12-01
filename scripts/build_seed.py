@@ -52,6 +52,20 @@ def keep(name: str, kind: str) -> bool:
     return True
 
 
+LOOKALIKE = str.maketrans("aceopxyABCEHKMOPTX", "асеорхуАВСЕНКМОРТХ")  # Latin letters typed inside Cyrillic words
+CYR, LAT = re.compile("[а-яёА-ЯЁ]"), re.compile("[a-zA-Z]")
+GENERIC_WORDS = {"lake", "озеро", "dam", "плотина", "reservoir", "водохранилище", "канал", "canal"}
+
+
+def clean_name(name: str) -> str | None:
+    """OSM name -> display name; None when it is garbled or only a generic word."""
+    words = [w.translate(LOOKALIKE) if CYR.search(w) else w for w in name.strip().rstrip(".").split()]
+    if not words or any(CYR.search(w) and LAT.search(w) for w in words) or not {w.lower() for w in words} - GENERIC_WORDS:
+        return None
+    n = " ".join(words)
+    return n[0].upper() + n[1:]
+
+
 def demo_attributes(key: str, resource_type: str) -> dict:
     rnd = random.Random(key)
     start = date(2016, 1, 1)  # passports from the last decade: older ones push almost every object into "high"
@@ -70,7 +84,7 @@ def objects_from_osm(elements: list) -> list[dict]:
             region = t.get("name:ru") or t.get("name")
             continue
         kind = kind_of(t)
-        name = (t.get("name:ru") or t.get("name") or "").strip()
+        name = clean_name(t.get("name:ru") or t.get("name") or "") or ""
         if not kind or not name or not keep(name, kind):
             continue
         reg = t.get("_region", region)  # Nominatim rows carry their region; Overpass rows follow an area row

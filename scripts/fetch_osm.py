@@ -3,7 +3,7 @@ grouped by region (admin_level=4). Output: data/osm_raw.json. Run once; the seed
 import json, pathlib, sys, time, urllib.parse, urllib.request
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "data" / "osm_raw.json"
-URLS = ["https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+URLS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter",
         "https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 CACHE = OUT.parent / "osm"
 REGIONS = """
@@ -35,9 +35,9 @@ def overpass(q):
         try:
             with urllib.request.urlopen(req, timeout=400) as r:
                 d = json.load(r)
-            if "remark" not in d:
+            if "remark" not in d and d["elements"]:  # some mirrors answer [] when their area index is missing
                 return d["elements"]
-            print("  remark:", d["remark"])
+            print("  remark:", d.get("remark", "empty result"))
         except Exception as e:  # 429/504 from the public server: wait and retry
             print("  error:", e)
         time.sleep(30)

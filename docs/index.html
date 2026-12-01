@@ -10,6 +10,7 @@
 <body>
 <header class="top">
   <div class="brand"><span class="logo" aria-hidden="true"></span><b>GidroAtlas</b><span class="sub">водные ресурсы и ГТС Казахстана</span></div>
+  <button id="filters-btn" class="btn ghost filters-btn" aria-controls="filters" aria-expanded="false">Фильтры</button>
   <nav class="views" role="tablist">
     <button class="view-btn active" data-view="map" role="tab">Карта</button>
     <button class="view-btn expert-only" data-view="table" role="tab">Приоритизация</button>
@@ -23,7 +24,7 @@
 </header>
 
 <main class="layout">
-  <aside class="filters" aria-label="Фильтры">
+  <aside class="filters" id="filters" aria-label="Фильтры">
     <h2>Фильтры</h2>
     <label>Область<select id="f-region"><option value="">Все области</option></select></label>
     <fieldset><legend>Тип водного ресурса</legend>

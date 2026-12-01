@@ -3,6 +3,10 @@
 An interactive map of Kazakhstan's water bodies and hydraulic structures (ГТС). It has object cards, filters, sorting, search, an inspection-priority dashboard and two roles: guest and expert.
 It is built to the brief `ТЗ_ГидраАтлас.docx` (astanahub tech task).
 
+**Live demo:** https://teslaoruz.github.io/gidroatlas/ (expert login `expert` / `expert2026`).
+
+![Map of Kazakhstan's water bodies coloured by technical condition](docs/screenshots/map.png)
+
 ## Run
 
 ```bash
@@ -75,4 +79,4 @@ scripts/build_seed.py DB + water_bodies.geojson
 scripts/build_static.py  static GitHub Pages build into docs/
 ```
 
-Tests: `.venv/bin/python -m pytest backend -q`
+Tests: `.venv/bin/python -m pytest backend scripts -q`

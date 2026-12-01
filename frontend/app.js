@@ -87,7 +87,7 @@ map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
 const condColor = ['match', ['get', 'technical_condition'], 1, COLORS[1], 2, COLORS[2], 3, COLORS[3], 4, COLORS[4], COLORS[5]];
 const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
 
-map.on('load', async () => {
+map.once('style.load', async () => { // not 'load': that waits for every basemap tile
   map.addSource('outlines', { type: 'geojson', data: 'data/water_bodies.geojson' });
   map.addLayer({ id: 'outline-fill', type: 'fill', source: 'outlines', paint: { 'fill-color': '#4a90c2', 'fill-opacity': 0.18 } });
   map.addLayer({ id: 'outline-line', type: 'line', source: 'outlines', paint: { 'line-color': '#2f6f9f', 'line-width': 1 } });
@@ -258,6 +258,7 @@ function showView(v) {
   if (v === 'map') setTimeout(() => map.resize(), 0); else loadTable();
 }
 document.querySelectorAll('.view-btn').forEach((b) => { b.onclick = () => showView(b.dataset.view); });
+$('#filters-btn').onclick = (e) => e.currentTarget.setAttribute('aria-expanded', $('#filters').classList.toggle('open'));
 
 async function reload() { state.page = 1; await Promise.all([loadMap(), $('#view-table').hidden ? null : loadTable()]); }
 document.querySelectorAll('.filters select, .filters input').forEach((el) => { el.onchange = reload; });
@@ -274,6 +275,6 @@ $('#f-reset').onclick = () => {
   await refreshUser();
   if (location.hash === '#priority' && isExpert()) showView('table');
   const deep = location.hash.match(/^#object=(\d+)$/); // shareable link to an object card
-  if (deep) map.once('idle', () => openObject(+deep[1], { fly: true }));
-  if (map.loaded()) loadMap();
+  if (deep) openObject(+deep[1], { fly: true });
+  if (map.getSource('objects')) loadMap();
 })();
