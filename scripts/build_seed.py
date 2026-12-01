@@ -52,6 +52,8 @@ def keep(name: str, kind: str) -> bool:
     return True
 
 
+# shortcut: hand-set Russian names for notable objects OSM names only in English; extend when the data grows
+RU_NAMES = {"way/397624493": "Шардаринская плотина", "way/792118582": "Плотина Бугуньского водохранилища"}
 LOOKALIKE = str.maketrans("aceopxyABCEHKMOPTX", "асеорхуАВСЕНКМОРТХ")  # Latin letters typed inside Cyrillic words
 CYR, LAT = re.compile("[а-яёА-ЯЁ]"), re.compile("[a-zA-Z]")
 GENERIC_WORDS = {"lake", "озеро", "dam", "плотина", "reservoir", "водохранилище", "канал", "canal"}
@@ -84,7 +86,7 @@ def objects_from_osm(elements: list) -> list[dict]:
             region = t.get("name:ru") or t.get("name")
             continue
         kind = kind_of(t)
-        name = clean_name(t.get("name:ru") or t.get("name") or "") or ""
+        name = clean_name(RU_NAMES.get(f"{e['type']}/{e['id']}") or t.get("name:ru") or t.get("name") or "") or ""
         if not kind or not name or not keep(name, kind):
             continue
         reg = t.get("_region", region)  # Nominatim rows carry their region; Overpass rows follow an area row
