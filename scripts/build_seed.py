@@ -118,6 +118,52 @@ def objects_from_osm(elements: list) -> list[dict]:
     return out
 
 
+HAZARD_TAG = "Угроза населению (№ 228-НҚ)"
+
+
+def add_hazard_list(objects: list[dict], items: list[dict]) -> int:
+    """Mark objects on the official threat list (order 228-НҚ) and add the listed ones OSM lacks.
+
+    An item placed on a water or dam feature matches an object with the same OSM id, else the nearest object of the
+    same kind within 3 km. Items placed only by their village become new objects at the village centre.
+    """
+    by_osm = {o["source"].removeprefix("OpenStreetMap "): o for o in objects}
+    added = 0
+    for it in items:
+        if it["lat"] is None:
+            continue  # not placed: kept in data/hazard_list.json, not drawn
+        target = None
+        if it["precision"] == "object":
+            target = by_osm.get(it["osm"])
+            if not target:
+                near = [(dist2(o, it), o) for o in objects if o["object_kind"] == it["kind"]]
+                d, o = min(near, key=lambda x: x[0], default=(None, None))
+                target = o if d is not None and d < 0.03 ** 2 else None  # ~3 km
+        if target and target.get("hazard_item") is None:
+            target["hazard_item"] = it["n"]
+            target["tags"] += "," + HAZARD_TAG
+            continue
+        structure = it["kind"] == "structure"
+        region = it["region"] or min(objects, key=lambda o: dist2(o, it))["region"]
+        where = "объекту" if it["precision"] == "object" else "населённому пункту"
+        objects.append({
+            "name": it["text"], "name_kk": None, "name_en": None, "region": region,
+            "object_kind": it["kind"], "resource_type": "reservoir",
+            "structure_type": ("weir" if "водослив" in it["text"].lower() else "dam") if structure else None,
+            "water_type": "fresh", "latitude": round(it["lat"], 5), "longitude": round(it["lon"], 5), "pdf_url": None,
+            "tags": ",".join([app.LABELS["object_kind"][it["kind"]], app.LABELS["resource_type"]["reservoir"], HAZARD_TAG]),
+            "source": f"{it['source']}, п. {it['n']}; координаты по {where} (OSM {it['osm']})",
+            "hazard_item": it["n"],
+            **demo_attributes(f"hazard/{it['n']}", "reservoir"),
+        })
+        added += 1
+    return added
+
+
+def dist2(o: dict, it: dict) -> float:
+    return (o["latitude"] - it["lat"]) ** 2 + ((o["longitude"] - it["lon"]) * 0.7) ** 2  # cos(45°) for longitude
+
+
 def round_coords(c):
     return [round_coords(x) for x in c] if isinstance(c[0], list) else [round(c[0], 4), round(c[1], 4)]
 
@@ -142,13 +188,16 @@ def main():
     sources = [ROOT / "data" / f for f in ("osm_raw.json", "nominatim_raw.json")]
     raw = [e for f in sources if f.exists() for e in json.loads(f.read_text())["elements"]]
     objects = objects_from_osm(raw)
+    hazard_file = ROOT / "data" / "hazard_list.json"
+    hazard = json.loads(hazard_file.read_text()) if hazard_file.exists() else []
+    added = add_hazard_list(objects, hazard)
     db = app.DB
     db.unlink(missing_ok=True)
     con = app.connect(db)
     cols = ["name", "name_kk", "name_en", "region", "object_kind", "resource_type", "structure_type", "water_type", "fauna",
-            "passport_date", "technical_condition", "latitude", "longitude", "pdf_url", "tags", "source"]
+            "passport_date", "technical_condition", "latitude", "longitude", "pdf_url", "tags", "source", "hazard_item"]
     con.executemany(f"insert into objects({','.join(cols)}) values ({','.join('?' * len(cols))})",
-                    [[o[c] for c in cols] for o in objects])
+                    [[o.get(c) for c in cols] for o in objects])
     expert_pw = os.environ.get("GIDROATLAS_EXPERT_PASSWORD", "expert2026")
     con.executemany("insert into users(login, password_hash, role) values (?, ?, ?)",
                     [("expert", app.hash_password(expert_pw), "expert"),
@@ -161,6 +210,8 @@ def main():
     regions = len({o["region"] for o in objects})
     print(f"{len(objects)} objects ({n['water_body']} water bodies, {n['structure']} structures), "
           f"{regions} regions -> {db}")
+    print(f"threat list 228-НҚ: {sum(o.get('hazard_item') is not None for o in objects)} of {len(hazard)} items on the map "
+          f"({added} added as new objects)")
 
 
 if __name__ == "__main__":

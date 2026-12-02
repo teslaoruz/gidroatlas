@@ -38,7 +38,8 @@ create table if not exists objects(
   technical_condition integer not null check(technical_condition between 1 and 5),
   latitude real not null, longitude real not null,
   pdf_url text, tags text not null default '', source text not null default '',
-  demo_attributes integer not null default 1);
+  demo_attributes integer not null default 1,
+  hazard_item integer);  -- item number in the official list of structures threatening the population (order 228-НҚ)
 create index if not exists objects_region on objects(region);
 """
 
@@ -164,6 +165,7 @@ class Filters:
         object_kind: list[Literal["water_body", "structure"]] = Query([]),
         water_type: Literal["fresh", "saline"] | None = None,
         fauna: bool | None = None,
+        hazard: bool | None = Query(None, description="В перечне ГТС, представляющих угрозу населению (приказ № 228-НҚ)"),
         date_from: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
         date_to: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
         condition: list[int] = Query([], description="Категории состояния 1–5"),
@@ -183,6 +185,8 @@ class Filters:
             self.add("water_type = ?", water_type)
         if fauna is not None:
             self.add("fauna = ?", int(fauna))
+        if hazard is not None:
+            self.where.append("hazard_item is not null" if hazard else "hazard_item is null")
         if date_from:
             self.add("passport_date >= ?", date_from)
         if date_to:
@@ -272,14 +276,14 @@ def get_passport(object_id: int, _: dict = Depends(require_expert), con: sqlite3
 @app.get("/api/priority/summary")
 def priority_summary(f: Filters = Depends(), _: dict = Depends(require_expert),
                      con: sqlite3.Connection = Depends(db)):
-    rows = con.execute(f"select technical_condition, passport_date, region from objects{f.sql}", f.args).fetchall()
+    rows = con.execute(f"select technical_condition, passport_date, region, hazard_item from objects{f.sql}", f.args).fetchall()
     levels, regions = {"high": 0, "medium": 0, "low": 0}, {}
     for r in rows:
         lvl = pr.priority_level(pr.priority_score(r["technical_condition"], r["passport_date"]))
         levels[lvl] += 1
         if lvl == "high":
             regions[r["region"]] = regions.get(r["region"], 0) + 1
-    return {"total": len(rows), "levels": levels,
+    return {"total": len(rows), "levels": levels, "hazard": sum(r["hazard_item"] is not None for r in rows),
             "high_by_region": sorted(regions.items(), key=lambda kv: -kv[1]),
             "formula": pr.FORMULA, "thresholds": {"high": pr.HIGH, "medium": pr.MEDIUM}}
 

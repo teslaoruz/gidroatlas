@@ -24,6 +24,7 @@ def setup_module():
     con = app.connect(DB_FILE)
     con.executemany("insert into objects(name, region, object_kind, resource_type, water_type, fauna, passport_date,"
                     " technical_condition, latitude, longitude, tags) values (?,?,?,?,?,?,?,?,43.0,77.0,'тег,Dam')", ROWS)
+    con.execute("update objects set hazard_item = 5 where name = 'Плотина А'")  # on the official threat list
     con.execute("insert into users(login, password_hash, role) values ('expert', ?, 'expert')",
                 (app.hash_password("pw"),))
     con.commit()
@@ -76,7 +77,10 @@ def test_filters_search_sort_paging():
     assert client.get("/api/objects?date_from=2020-01-01&fauna=false").json()["total"] == 1
     assert client.get("/api/objects?condition=9").status_code == 422
     s = client.get("/api/priority/summary", headers=h).json()
-    assert sum(s["levels"].values()) == 3
+    assert sum(s["levels"].values()) == 3 and s["hazard"] == 1
+    j = client.get("/api/objects?hazard=true").json()
+    assert j["total"] == 1 and j["items"][0]["hazard_item"] == 5
+    assert client.get("/api/objects?hazard=false").json()["total"] == 2
 
 
 def test_passport_placeholder():

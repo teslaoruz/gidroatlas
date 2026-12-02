@@ -27,7 +27,8 @@ const queries = ['api/objects?page_size=5000', `api/objects?q=${enc('капч')}
   'api/objects?resource_type=canal&water_type=fresh&fauna=true&date_from=2019-01-01&date_to=2022-12-31',
   'api/objects?sort=passport_date&order=desc&page_size=30', 'api/objects?sort=region&page_size=40&page=3',
   'api/objects?sort=priority&order=desc&page_size=50', 'api/objects?priority_level=high&priority_level=low&sort=technical_condition',
-  'api/priority/summary?condition=3', 'api/priority/summary', 'api/objects/17', 'api/objects/17/passport', 'api/objects/99999', 'api/meta', 'api/me'];
+  'api/priority/summary?condition=3', 'api/priority/summary', 'api/objects/17', 'api/objects/17/passport', 'api/objects/99999', 'api/meta', 'api/me',
+  'api/objects?hazard=true&sort=name', 'api/objects?hazard=false&page_size=20', 'api/priority/summary?hazard=true'];
 let bad = 0;
 for (const role of ['guest', 'expert']) {
   if (role === 'expert') localStorage.setItem('ga_token', (await local('api/login', login)).token);

@@ -38,6 +38,7 @@
         && inList('condition', o.technical_condition) && inList('priority_level', level(score(o)))
         && (!p.get('water_type') || o.water_type === p.get('water_type'))
         && (!p.get('fauna') || o.fauna === (p.get('fauna') === 'true'))
+        && (!p.get('hazard') || (o.hazard_item != null) === (p.get('hazard') === 'true'))
         && (!p.get('date_from') || o.passport_date >= p.get('date_from'))
         && (!p.get('date_to') || o.passport_date <= p.get('date_to')));
     }
@@ -71,7 +72,9 @@
         const l = level(score(o)); levels[l]++;
         if (l === 'high') regions[o.region] = (regions[o.region] || 0) + 1;
       }
-      return { total: levels.high + levels.medium + levels.low, levels, formula: meta.formula, thresholds: meta.thresholds,
+      const rows = filtered();
+      return { total: levels.high + levels.medium + levels.low, levels, hazard: rows.filter((o) => o.hazard_item != null).length,
+        formula: meta.formula, thresholds: meta.thresholds,
         high_by_region: Object.entries(regions).sort((a, b) => b[1] - a[1]) };
     }
     let m = route.match(/^objects\/(\d+)$/);

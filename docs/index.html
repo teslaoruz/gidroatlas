@@ -6,6 +6,9 @@
   <title>GidroAtlas — водные ресурсы и ГТС Казахстана</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
+  <script>/* theme before first paint: saved choice, else the system setting */
+    let ga_theme; try { ga_theme = localStorage.getItem("ga_theme"); } catch { /* private window */ }
+    document.documentElement.dataset.theme = ga_theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -14,6 +17,8 @@
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
 </svg>
 
 <header class="top">
@@ -29,6 +34,7 @@
   </div>
   <span class="demo-badge" tabindex="0" data-i18n="demo" data-i18n-attr="title:demo_tip"></span>
   <div class="user">
+    <button id="theme-btn" class="theme-btn" type="button" aria-pressed="false" data-i18n-attr="title:theme;aria-label:theme"><svg class="icon"><use href="#i-moon"/></svg></button>
     <select id="lang" class="lang" data-i18n-attr="aria-label:lang">
       <option value="ru" lang="ru">Рус</option><option value="kk" lang="kk">Қаз</option><option value="en" lang="en">Eng</option>
     </select>
@@ -54,6 +60,7 @@
     <label><span data-i18n="fauna"></span><select id="f-fauna">
       <option value="" data-i18n="not_important"></option><option value="true" data-i18n="yes"></option>
       <option value="false" data-i18n="no"></option></select></label>
+    <label class="chk hazard-chk"><input type="checkbox" id="f-hazard"> <span data-i18n="hazard_filter"></span></label>
     <fieldset><legend data-i18n="passport_date"></legend>
       <div class="row"><input id="f-from" type="date" data-i18n-attr="aria-label:date_from"><input id="f-to" type="date" data-i18n-attr="aria-label:date_to"></div>
     </fieldset>
@@ -86,7 +93,8 @@
         <b data-i18n="tech_condition"></b>
         <div class="scale"><i class="c1"></i>1<i class="c2"></i>2<i class="c3"></i>3<i class="c4"></i>4<i class="c5"></i>5</div>
         <div class="muted small kinds"><span><span class="dot water"></span> <span data-i18n="legend_water"></span></span>
-          <span><span class="dot hts"></span> <span data-i18n="legend_hts"></span></span></div>
+          <span><span class="dot hts"></span> <span data-i18n="legend_hts"></span></span>
+          <span><span class="dot hazard"></span> <span data-i18n="legend_hazard"></span></span></div>
       </div>
     </details>
   </section>
@@ -100,6 +108,7 @@
       <div class="kpi wide"><span data-i18n="kpi_regions"></span><div id="k-regions" class="bars"></div></div>
     </div>
     <p class="muted small" id="formula"></p>
+    <p class="small hazard-count" id="hazard-count"></p>
     <div class="table-wrap">
       <table id="ptable">
         <thead><tr>

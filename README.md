@@ -3,7 +3,7 @@
 An interactive map of Kazakhstan's water bodies and hydraulic structures (ГТС). It has object cards, filters, sorting, search, an inspection-priority dashboard and two roles: guest and expert.
 It is built to the brief `ТЗ_ГидраАтлас.docx` (astanahub tech task).
 
-**Live demo:** https://teslaoruz.github.io/gidroatlas/ (expert login `expert` / `expert2026`). Interface in Russian, Kazakh and English.
+**Live demo:** https://teslaoruz.github.io/gidroatlas/ (expert login `expert` / `expert2026`). Interface in Russian, Kazakh and English, light and dark theme.
 
 ![Map of Kazakhstan's water bodies coloured by technical condition](docs/screenshots/map.png)
 
@@ -62,6 +62,7 @@ To use the literal formula instead, change one line in `backend/priority.py`.
 ## Data
 
 - **Real:** names, coordinates, regions and object kinds from OpenStreetMap: dams, weirs, sluices, hydro power plants, reservoirs, lakes and canals. There are two fetchers: `scripts/fetch_osm.py` (Overpass, one query per region, complete but slow) and `scripts/fetch_nominatim.py` (Nominatim search, 8 keywords × 20 regions, the notable objects). `build_seed.py` merges both and drops duplicates by OSM id. Both cache per query, so a rerun resumes. The salinity tag also comes from OSM. Lake and reservoir outlines with area, volume and depth come from HydroLAKES, through the GeoAI project (`../geoai/polygons_geojson/lakes`).
+- **Real: official threat list.** Order of the Minister of Water Resources and Irrigation No. 228-НҚ of 10.09.2025 lists 318 hydraulic structures that threaten the population (names only; text in `data/sources/`). `scripts/fetch_hazard_list.py` places each item with Nominatim: the structure itself, else the village it names. A village counts only when it lies in the district the item names, or when every village of that name lies in one region; anything ambiguous stays unplaced rather than guessed. 72 of the 318 items are on the map, 37 of them as new objects (`hazard_item` holds the item number; filter `?hazard=true`). The rest stay in `data/hazard_list.json` without coordinates.
 - **Demo:** technical condition, passport date and fauna. No open source holds them. They are drawn from a fixed seed per object, so they stay stable across rebuilds, and they are flagged `demo_attributes = 1` and labelled in the UI.
 
 To load the customer's real data, fill the `objects` table (the schema is in `app.py`, `SCHEMA`) and set `demo_attributes = 0`.
@@ -75,6 +76,7 @@ backend/test_app.py   API tests (pytest)
 frontend/             index.html, app.js, i18n.js, style.css (MapLibre GL, no build step)
 scripts/fetch_osm.py  OSM via Overpass (cached per region in data/osm/)
 scripts/fetch_nominatim.py  OSM via Nominatim search (cached in data/nominatim/)
+scripts/fetch_hazard_list.py  official threat list 228-НҚ -> data/hazard_list.json
 scripts/build_seed.py DB + water_bodies.geojson
 scripts/build_static.py  static GitHub Pages build into docs/
 ```

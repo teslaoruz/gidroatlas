@@ -56,6 +56,7 @@ function filterParams() {
   set('fauna', $('#f-fauna').value);
   set('date_from', $('#f-from').value);
   set('date_to', $('#f-to').value);
+  if ($('#f-hazard').checked) p.set('hazard', 'true');
   for (const name of ['resource_type', 'condition', ...(isExpert() ? ['priority_level'] : [])])
     document.querySelectorAll(`input[name=${name}]:checked`).forEach((i) => p.append(name, i.value));
   return p;
@@ -110,6 +111,23 @@ $('#login-form').onsubmit = async (e) => {
   finally { submit.disabled = false; }
 };
 
+// ---- theme --------------------------------------------------------------------------------------
+const isDark = () => document.documentElement.dataset.theme === 'dark'; // set in index.html before first paint
+const mapTheme = () => (isDark()
+  // dark: OSM tiles inverted, hue turned back so water stays blue
+  ? { raster: { 'raster-brightness-min': 1, 'raster-brightness-max': 0, 'raster-hue-rotate': 180, 'raster-saturation': -0.4 },
+    hazard: '#ff8a80', hts: '#e3e9ee', selected: '#4fb3e0' }
+  : { raster: { 'raster-brightness-min': 0, 'raster-brightness-max': 1, 'raster-hue-rotate': 0, 'raster-saturation': -0.6 },
+    hazard: '#8b1a1a', hts: '#17212b', selected: '#0b6e99' });
+function renderTheme() {
+  const btn = $('#theme-btn'), m = mapTheme();
+  btn.setAttribute('aria-pressed', isDark());
+  btn.querySelector('use').setAttribute('href', isDark() ? '#i-sun' : '#i-moon');
+  if (!map.getLayer('hazard')) return; // layers not added yet: they read mapTheme() when added
+  for (const [k, v] of Object.entries(m.raster)) map.setPaintProperty('osm', k, v);
+  for (const id of ['hazard', 'hts', 'selected']) map.setPaintProperty(id, 'circle-stroke-color', m[id]);
+}
+
 // ---- map ----------------------------------------------------------------------------------------
 const map = new maplibregl.Map({
   container: 'map',
@@ -117,7 +135,7 @@ const map = new maplibregl.Map({
     version: 8,
     sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256,
       attribution: '© OpenStreetMap contributors · HydroLAKES' } },
-    layers: [{ id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-saturation': -0.6, 'raster-opacity': 0.85 } }],
+    layers: [{ id: 'osm', type: 'raster', source: 'osm', paint: { ...mapTheme().raster, 'raster-opacity': 0.85 } }],
   },
   bounds: KZ_BOUNDS,
   fitBoundsOptions: { padding: 20 },
@@ -146,14 +164,17 @@ map.once('style.load', async () => { // not 'load': that waits for every basemap
   map.addLayer({ id: 'outline-fill', type: 'fill', source: 'outlines', paint: { 'fill-color': '#4a90c2', 'fill-opacity': 0.18 } });
   map.addLayer({ id: 'outline-line', type: 'line', source: 'outlines', paint: { 'line-color': '#2f6f9f', 'line-width': 1 } });
   map.addSource('objects', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'hazard', type: 'circle', source: 'objects', filter: ['==', ['get', 'hazard'], true],
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 9, 9, 15], 'circle-color': 'rgba(0,0,0,0)',
+      'circle-stroke-color': mapTheme().hazard, 'circle-stroke-width': 2 } });
   map.addLayer({ id: 'water', type: 'circle', source: 'objects', filter: ['==', ['get', 'object_kind'], 'water_body'],
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 4, 9, 8], 'circle-color': condColor,
       'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } });
   map.addLayer({ id: 'hts', type: 'circle', source: 'objects', filter: ['==', ['get', 'object_kind'], 'structure'],
     paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 6, 9, 11], 'circle-color': condColor,
-      'circle-stroke-color': '#17212b', 'circle-stroke-width': 2.5 } });
+      'circle-stroke-color': mapTheme().hts, 'circle-stroke-width': 2.5 } });
   map.addLayer({ id: 'selected', type: 'circle', source: 'objects', filter: ['==', ['get', 'id'], state.selected?.id ?? -1],
-    paint: { 'circle-radius': 16, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#0b6e99', 'circle-stroke-width': 3 } });
+    paint: { 'circle-radius': 16, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': mapTheme().selected, 'circle-stroke-width': 3 } });
 
   for (const layer of ['water', 'hts']) {
     map.on('mousemove', layer, (e) => {
@@ -184,7 +205,7 @@ async function loadMap() {
     map.getSource('objects')?.setData({ type: 'FeatureCollection', features: data.items.map((o) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [o.longitude, o.latitude] },
       properties: { id: o.id, name: o.name, name_kk: o.name_kk, name_en: o.name_en, region: o.region,
-        object_kind: o.object_kind, technical_condition: o.technical_condition },
+        object_kind: o.object_kind, technical_condition: o.technical_condition, hazard: o.hazard_item != null },
     })) });
   } catch (e) { $('#f-count').textContent = e.message; $('#f-count').classList.add('err'); }
 }
@@ -207,6 +228,8 @@ function renderCard(o) {
   const card = $('#card');
   card.innerHTML = `<div class="card-head"><div><h3>${esc(nameOf(o))}</h3><div class="muted">${esc(kind)}</div></div>
       <button class="icon-btn close" aria-label="${esc(t('close'))}" title="${esc(t('close'))}">${icon('close')}</button></div>
+    ${o.hazard_item != null ? `<div class="hazard-box">${esc(t('hazard_card', { n: o.hazard_item }))}
+      <a href="https://adilet.zan.kz/${lang === 'kk' ? 'kaz' : 'rus'}/docs/G25MA000228" target="_blank" rel="noopener">${esc(t('hazard_link'))}</a></div>` : ''}
     <dl>
       <dt>${esc(t('f_region'))}</dt><dd>${esc(regionName(o.region))}</dd>
       <dt>${esc(t('f_resource'))}</dt><dd>${esc(label('resource_type', o.resource_type))}</dd>
@@ -322,6 +345,7 @@ async function loadTable() {
   const top = sum.high_by_region.slice(0, 5), max = top[0]?.[1] || 1;
   $('#k-regions').innerHTML = top.map(([r, n]) => `<div><span title="${esc(regionName(r))}">${esc(regionName(r))}</span>`
     + `<i style="width:${(n / max) * 100}%"></i><b>${n}</b></div>`).join('') || `<span class="muted">${esc(t('none'))}</span>`;
+  $('#hazard-count').textContent = t('kpi_hazard', { n: sum.hazard });
   $('#formula').textContent = t('formula', { h: sum.thresholds.high, m: sum.thresholds.medium, h1: sum.thresholds.high - 1 });
 }
 document.querySelectorAll('#ptable th button').forEach((b) => {
@@ -353,6 +377,11 @@ $('#f-reset').onclick = () => {
   document.querySelectorAll('.filters input').forEach((i) => { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
   reload();
 };
+$('#theme-btn').onclick = () => {
+  document.documentElement.dataset.theme = isDark() ? 'light' : 'dark';
+  store.set('ga_theme', document.documentElement.dataset.theme);
+  renderTheme();
+};
 $('#lang').onchange = (e) => {
   lang = e.target.value; store.set('ga_lang', lang);
   applyStatic(); fillRegions(); renderUser(); showResults(false);
@@ -362,7 +391,7 @@ $('#lang').onchange = (e) => {
 };
 
 (async function init() {
-  applyStatic();
+  applyStatic(); renderTheme();
   $('#f-count').textContent = t('loading');
   if (matchMedia('(max-width: 900px)').matches) $('#legend').open = false;
   try {
