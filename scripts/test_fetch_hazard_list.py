@@ -19,3 +19,12 @@ def test_find_place_keeps_only_unambiguous_villages(monkeypatch):
     monkeypatch.setattr(h, "get", lambda params: hits)
     assert h.find_place("Плотина в селе Степное Карасуского района")["address"]["state"] == "Костанайская область"
     assert h.find_place("Плотина в селе Степное") is None  # same name in two regions: no guess
+
+
+def test_find_place_uses_the_river_region(monkeypatch):
+    villages = [village("Восточно-Казахстанская область", "Глубоковский район"), village("Павлодарская область", "Аксу")]
+    river = {"category": "waterway", "type": "river", "address": {"state": "Восточно-Казахстанская область"}}
+    monkeypatch.setattr(h, "get", lambda params: [river] if params["q"].startswith("река ") else villages)
+    hit = h.find_place("Водохранилище на реке Глубочанка в поселке Белоусовка")
+    assert hit["address"]["state"] == "Восточно-Казахстанская область"
+    assert h.variants("Верхне-Тобольское водохранилище")[-1] == "Верхнетобольское водохранилище"

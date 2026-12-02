@@ -23,6 +23,7 @@ OBJECT_CATS = {("natural", "water"), ("water", "reservoir"), ("water", "lake"), 
                ("waterway", "dam"), ("waterway", "weir"), ("man_made", "dam"), ("landuse", "basin")}
 PLACE = re.compile(r"(?:в селе|у села|села|в поселке|поселка|в городе|ближе к городу|в ауле)\s+([А-ЯЁ][\w-]+(?:\s[А-ЯЁ][\w-]+)?)")
 DISTRICT_ADJ = re.compile(r"([А-ЯЁ][\w-]+)ского района")      # "Мендыкаринского района" -> "Мендыкаринский район"
+RIVER = re.compile(r"на (?:реке|ручье) ([А-ЯЁ][\w-]+)")
 DISTRICT_OF = re.compile(r"района ([А-ЯЁ][\w-]+(?: сал)?)")  # "района Биржан сал" -> "Биржан сал район"
 
 
@@ -57,6 +58,8 @@ def variants(name: str, text: str = "") -> list[str]:
         out.append(re.sub(r"Ш", "Ч", name, count=1))
     if "Капшаг" in name:
         out.append(name.replace("Капшаг", "Капчаг"))
+    if re.match(r"(Верхне|Нижне|Средне)-", name):  # OSM writes "Верхнетобольское"
+        out.append(re.sub(r"^(\w+)-(\w)", lambda m: m[1] + m[2].lower(), name))
     river = re.search(r"на реке ([А-ЯЁ][\w-]+(?:-[А-ЯЁ][\w-]+)?)", text)
     if river and "одохранилищ" in name:  # reservoirs are often mapped under the river's name
         out += [f"водохранилище {river[1]}", f"{river[1]} водохранилище"]
@@ -91,7 +94,8 @@ def is_place(x: dict) -> bool:
 
 def find_place(text: str) -> dict | None:
     """The village or town the item names. Village names repeat across the country, so a hit is kept only if it lies
-    in the district the item names, or, with no district named, if every hit for the name lies in one region."""
+    in the district the item names, or, with no district named, if the hits for the name lie in one region (if the
+    item names a river, only hits in the river's regions count)."""
     m = PLACE.search(text)
     if not m:
         return None
@@ -102,6 +106,10 @@ def find_place(text: str) -> dict | None:
     hits = [x for q in queries for x in get({"q": q}) if is_place(x)]
     if stem:
         hits = [x for x in hits if stem in " ".join((x.get("address") or {}).values())]
+    river = RIVER.search(text)
+    if river and len({region_of(x) for x in hits}) > 1:
+        river_regions = {region_of(x) for x in get({"q": f"река {river[1]}"}) if x["category"] == "waterway"}
+        hits = [x for x in hits if region_of(x) in river_regions]
     return hits[0] if hits and len({region_of(x) for x in hits}) == 1 else None
 
 
