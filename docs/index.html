@@ -137,8 +137,9 @@
 <dialog id="login-dlg">
   <form id="login-form" method="dialog">
     <h3 data-i18n="login_title"></h3>
-    <label><span data-i18n="login_field"></span><input name="login" required autocomplete="username"></label>
-    <label><span data-i18n="password"></span><input name="password" type="password" required autocomplete="current-password"></label>
+    <label><span data-i18n="login_field"></span><input name="login" required value="expert" autocomplete="username"></label>
+    <label><span data-i18n="password"></span><input name="password" type="password" required value="expert2026" autocomplete="current-password"></label>
+    <p class="muted small"><span data-i18n="demo_access"></span> expert / expert2026</p>
     <p id="login-err" class="err" role="alert" hidden></p>
     <div class="actions"><button type="button" class="btn ghost" id="login-cancel" data-i18n="cancel"></button>
       <button class="btn" type="submit" data-i18n="login"></button></div>
